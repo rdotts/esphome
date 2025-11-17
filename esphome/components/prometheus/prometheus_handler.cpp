@@ -129,6 +129,27 @@ void PrometheusHandler::add_friendly_name_label_(AsyncResponseStream *stream, st
   }
 }
 
+// Escape Prometheus label values per exposition format:
+// backslash, double quote and line feed.
+void PrometheusHandler::add_escaped_label_value_(AsyncResponseStream *stream, std::string &value) {
+  for (char c : value) {
+    switch (c) {
+      case '\\':
+        stream->print(F("\\\\"));
+        break;
+      case '\"':
+        stream->print(F("\\\""));
+        break;
+      case '\n':
+        stream->print(F("\\n"));
+        break;
+      default:
+        stream->print(c);
+        break;
+    }
+  }
+}
+
 // Type-specific implementation
 #ifdef USE_SENSOR
 void PrometheusHandler::sensor_type_(AsyncResponseStream *stream) {
@@ -528,11 +549,19 @@ void PrometheusHandler::text_sensor_row_(AsyncResponseStream *stream, text_senso
     add_friendly_name_label_(stream, friendly_name);
     stream->print(ESPHOME_F("\",name=\""));
     stream->print(relabel_name_(obj).c_str());
+<<<<<<< HEAD
     stream->print(ESPHOME_F("\",value=\""));
     stream->print(obj->state.c_str());
     stream->print(ESPHOME_F("\"} "));
     stream->print(ESPHOME_F("1.0"));
     stream->print(ESPHOME_F("\n"));
+=======
+    stream->print(F("\",value=\""));
+    add_escaped_label_value_(stream, obj->state);
+    stream->print(F("\"} "));
+    stream->print(F("1.0"));
+    stream->print(F("\n"));
+>>>>>>> databus23/prometheus_escape_text_sensor_value
   } else {
     // Invalid state
     stream->print(ESPHOME_F("esphome_text_sensor_failed{id=\""));
